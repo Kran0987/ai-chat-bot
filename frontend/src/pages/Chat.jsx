@@ -1,7 +1,8 @@
 import React, { useState, useEffect } from "react";
 import { useSelector, useDispatch } from "react-redux";
-import { sendMessage, fetchHistory, clearChat } from "../redux/slices/chatSlice";
+import { sendMessage, fetchHistory, clearChat, addMessage } from "../redux/slices/chatSlice";
 import MessageBubble from "../components/MessageBubble";
+import { predefinedQA } from "../data/chatbotQuestion";
 
 export default function Chat() {
   const [input, setInput] = useState("");
@@ -12,16 +13,53 @@ export default function Chat() {
     dispatch(fetchHistory());
   }, [dispatch]);
 
+  const todayMessages = messages.filter(m => {
+    if (!m.timestamp) return false;
+    const messageDate = new Date(m.timestamp);
+    const today = new Date();
+    return messageDate.toDateString() === today.toDateString();
+  });
+
   const handleSend = () => {
     if (!input.trim()) return;
-    dispatch(sendMessage(input));
+    const lowerInput = input.toLowerCase().trim();
+    const inputWords = lowerInput.split(/\s+/).filter(word => word.length > 0);
+    let bestMatch = null;
+    let maxMatches = 0;
+    predefinedQA.forEach(qa => {
+      let qaMatches = 0;
+      qa.keywords.forEach(keyword => {
+        const keywordWords = keyword.toLowerCase().split(/\s+/).filter(w => w.length > 0);
+        keywordWords.forEach(kw => {
+          if (inputWords.includes(kw)) {
+            qaMatches++;
+          }
+        });
+      });
+      if (qaMatches > maxMatches) {
+        maxMatches = qaMatches;
+        bestMatch = qa;
+      }
+    });
+    const userMsg = { role: 'user', content: input };
+    let botMsg;
+    if (bestMatch && maxMatches > 0) {
+      botMsg = { role: 'bot', content: bestMatch.answer };
+    } else {
+      botMsg = { role: 'bot', content: "Sorry, I don't understand that. Ask 'hello' or 'help' for examples." };
+    }
+    dispatch(addMessage(userMsg));
+    dispatch(addMessage(botMsg));
+    dispatch(sendMessage([userMsg, botMsg]));
     setInput("");
   };
+
+  console.log(messages);
 
   return (
     <div className="h-screen flex flex-col bg-gray-900 p-4">
       <div className="flex-1 overflow-y-auto">
-        {messages.map((m, i) => (
+        {todayMessages.filter(m => m && m.role).map((m, i) => (
           <MessageBubble key={i} sender={m.role} message={m.content} />
         ))}
         {loading && <MessageBubble sender="bot" message="Typing..." />}

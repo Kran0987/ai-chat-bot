@@ -1,7 +1,7 @@
 import jwt from 'jsonwebtoken';
 import crypto from 'crypto';
 import User from '../models/User.js';
-import { sendOTP, sendResetEmail } from '../utils/emailService.js';
+import { sendOTP } from '../utils/emailService.js';
 
 const generateToken = (id) => jwt.sign({ id }, process.env.JWT_SECRET, { expiresIn: '7d' });
 
@@ -57,7 +57,7 @@ export const forgotPassword = async (req, res) => {
     const { email } = req.body;
     const user = await User.findOne({ email });
     if (!user) {
-      // Still return a success message to prevent user enumeration attacks
+
       return res.json({ message: 'If a user with that email exists, an OTP has been sent.' });
     }
     const otp = Math.floor(100000 + Math.random() * 900000).toString();
@@ -68,7 +68,7 @@ export const forgotPassword = async (req, res) => {
     res.json({ message: 'If a user with that email exists, an OTP has been sent.' });
   } catch (error) {
     console.error('Error in forgotPassword:', error);
-    // Avoid leaking error details
+  
     res.status(500).json({ message: 'An error occurred while sending the OTP.' });
   }
 };

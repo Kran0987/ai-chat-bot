@@ -9,12 +9,12 @@ export const updateProfile = async (req, res) => {
 
     user.name = req.body.name || user.name;
     if (req.body.password) {
-      // Add validation for password strength if needed
+    
       user.password = req.body.password;
     }
 
     const updatedUser = await user.save();
-    // Avoid sending back the hashed password
+  
     updatedUser.password = undefined;
     res.json(updatedUser);
   } catch (error) {
